@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "bibtexparser"
+name = "bibtexparser-fork"
 dynamic = ["version"]
 description = "Bibtex parser for python 3"
 readme = "README.md"
