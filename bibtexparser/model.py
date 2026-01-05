@@ -286,7 +286,7 @@ class Entry(Block):
     def fields_dict(self) -> Dict[str, Field]:
         """A dict of fields, with field keys as keys.
 
-        Note that with duplicate field keys, the behavior is undefined."""
+        Note: If there are duplicate field keys, the last one is used."""
         return {field.key: field for field in self._fields}
 
     def set_field(self, field: Field):
@@ -327,7 +327,7 @@ class Entry(Block):
         This serves for partial v1.x backwards compatibility,
         as well as for a shorthand for accessing field values.
 
-        Note that with duplicate field keys, the behavior is undefined.
+        Note: If there are duplicate field keys, the last one is used.
         """
         if key == "ENTRYTYPE":
             return self.entry_type
