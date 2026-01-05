@@ -32,11 +32,12 @@ class Splitter:
     This allows for maximum flexibility in the parsing process,
     by subsequently applying middleware."""
 
-    def __init__(self, bibstr: str):
+    def __init__(self, bibstr: str, allow_duplicate_fields: bool = False):
         # Add a newline at the beginning to simplify parsing
         #   (we only allow "@"-block starts after a newline)
         self.bibstr = f"\n{bibstr}"
 
+        self._allow_duplicate_fields = allow_duplicate_fields
         self._markiter = None
         self._unaccepted_mark = None
 
@@ -221,6 +222,10 @@ class Splitter:
 
             if key in keys:
                 duplicate_keys.add(key)
+                if self._allow_duplicate_fields:
+                    # Deduplicate: remove previous occurrence(s) of the same key
+                    # so that the last one is adopted (and its position is used)
+                    result = [f for f in result if f.key != key]
 
             keys.add(key)
             result.append(Field(start_line=start_line, key=key, value=value))
@@ -390,7 +395,7 @@ class Splitter:
         )
 
         # If there were duplicate field keys, we return a DuplicateFieldKeyBlock wrapping
-        if len(duplicate_keys) > 0:
+        if len(duplicate_keys) > 0 and not self._allow_duplicate_fields:
             return DuplicateFieldKeyBlock(duplicate_keys=duplicate_keys, entry=entry)
         else:
             return entry

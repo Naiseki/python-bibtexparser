@@ -79,6 +79,7 @@ def parse_string(
     parse_stack: Optional[Iterable[Middleware]] = None,
     append_middleware: Optional[Iterable[Middleware]] = None,
     library: Optional[Library] = None,
+    allow_duplicate_fields: bool = False,
 ):
     """Parse a BibTeX string.
 
@@ -94,9 +95,14 @@ def parse_string(
     :param library:
         Library to add entries to. If ``None`` (default), a new library will be created.
 
+    :param allow_duplicate_fields:
+        If ``True``, duplicate field keys in an entry will be allowed,
+        and the last one will be adopted.
+        If ``False`` (default), a ``DuplicateFieldKeyBlock`` will be created.
+
     :return: Library: Parsed BibTeX database
     """
-    splitter = Splitter(bibstr=bibtex_str)
+    splitter = Splitter(bibstr=bibtex_str, allow_duplicate_fields=allow_duplicate_fields)
     library = splitter.split(library=library)
 
     middleware: Middleware
@@ -111,6 +117,7 @@ def parse_file(
     parse_stack: Optional[Iterable[Middleware]] = None,
     append_middleware: Optional[Iterable[Middleware]] = None,
     encoding: str = "UTF-8",
+    allow_duplicate_fields: bool = False,
 ) -> Library:
     """Parse a BibTeX file
 
@@ -124,12 +131,19 @@ def parse_file(
         (ignored if a not-``None`` parse_stack is passed).
 
     :param encoding: Encoding of the .bib file. Default encoding is ``"UTF-8"``.
+    :param allow_duplicate_fields:
+        If ``True``, duplicate field keys in an entry will be allowed,
+        and the last one will be adopted.
+        If ``False`` (default), a ``DuplicateFieldKeyBlock`` will be created.
     :return: Library: Parsed BibTeX library
     """
     with open(path, encoding=encoding) as f:
         bibtex_str = f.read()
         return parse_string(
-            bibtex_str, parse_stack=parse_stack, append_middleware=append_middleware
+            bibtex_str,
+            parse_stack=parse_stack,
+            append_middleware=append_middleware,
+            allow_duplicate_fields=allow_duplicate_fields,
         )
 
 

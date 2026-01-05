@@ -291,3 +291,38 @@ def test_entry_with_space_before_bracket(entry: str):
     assert library.entries[1].entry_type == "article"
     assert library.entries[1].key == "articleTestKey"
     assert len(library.entries[1].fields) == 1
+
+
+def test_allow_duplicate_fields():
+    bibtex_str = dedent(
+        """\
+        @article{test,
+            title = {The first title},
+            author = {The first author},
+            title = {The second title},
+            title = {The third title},
+            author = {The second author},
+            journal = {Some journal}
+        }"""
+    )
+    library: Library = Splitter(bibtex_str, allow_duplicate_fields=True).split()
+
+    assert len(library.blocks) == 1
+    assert len(library.failed_blocks) == 0
+    assert len(library.entries) == 1
+
+    entry = library.entries[0]
+    assert len(entry.fields) == 3
+    assert entry.get("title").value == "{The third title}"
+    assert entry.get("author").value == "{The second author}"
+    assert entry.get("journal").value == "{Some journal}"
+
+    # Check order: journal should be last, author should be second, title should be first
+    # (Wait, in my implementation, I remove previous and append new, so the order is based on the LAST occurrence)
+    assert entry.fields[0].key == "title"
+    assert entry.fields[1].key == "author"
+    assert entry.fields[2].key == "journal"
+    # Actually, let's check the values to be sure
+    assert entry.fields[0].value == "{The third title}"
+    assert entry.fields[1].value == "{The second author}"
+    assert entry.fields[2].value == "{Some journal}"
