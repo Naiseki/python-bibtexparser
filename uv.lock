@@ -317,7 +317,7 @@ wheels = [
 ]
 
 [[package]]
-name = "bibtexparser"
+name = "bibtexparser-fork"
 source = { editable = "." }
 dependencies = [
     { name = "pylatexenc" },

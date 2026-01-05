@@ -58,7 +58,9 @@ class Splitter:
         self._implicit_comment_start_line = self._current_line
         self._implicit_comment_start: Optional[int] = current_char_index
 
-    def _end_implicit_comment(self, end_char_index) -> Optional[ImplicitComment]:
+    def _end_implicit_comment(
+        self, end_char_index
+    ) -> Union[ImplicitComment, List[ImplicitComment], None]:
         if self._implicit_comment_start is None:
             return  # No implicit comment started
 
@@ -69,34 +71,56 @@ class Splitter:
             raw_content = raw_content[1:]
 
         # Clean content for the 'comment' field
-        comment_text = raw_content.strip()
-        if not comment_text:
+        if not raw_content.strip():
             return None
 
-        # Determine attachment
-        # Find where the comment text starts in raw_content
-        first_char_idx = raw_content.find(comment_text[0])
-        last_char_idx = raw_content.rfind(comment_text[-1])
+        # Split by blank lines (two or more newlines)
+        parts = re.split(r"(\n\n+)", raw_content)
+        results = []
+        current_line_offset = 0
 
-        prefix = raw_content[:first_char_idx]
-        suffix = raw_content[last_char_idx + 1 :]
+        for i in range(0, len(parts), 2):
+            text = parts[i]
+            if not text.strip():
+                if i + 1 < len(parts):
+                    current_line_offset += text.count("\n") + parts[i + 1].count("\n")
+                continue
 
-        # Attached to previous if there's at most one newline before the text
-        # (Note: raw_content starts AFTER the previous block's closing bracket)
-        attached_before = prefix.count("\n") <= 1
+            comment_text = text.strip()
+            # Find where the comment text starts in this part
+            first_char_idx = text.find(comment_text[0])
+            last_char_idx = text.rfind(comment_text[-1])
 
-        # Attached to next if there's at most one newline after the text
-        # (Note: raw_content ends BEFORE the next block's @)
-        attached_after = suffix.count("\n") <= 1
+            prefix = text[:first_char_idx]
+            suffix = text[last_char_idx + 1 :]
 
-        res = ImplicitComment(
-            start_line=max(0, self._implicit_comment_start_line + prefix.count("\n")),
-            raw=raw_content,
-            comment=comment_text,
-        )
-        res.set_parser_metadata("attached_before", attached_before)
-        res.set_parser_metadata("attached_after", attached_after)
-        return res
+            # Attached to previous if it's the first part AND there's at most one newline before
+            attached_before = (i == 0) and (prefix.count("\n") <= 1)
+            # Attached to next if it's the last part AND there's at most one newline after
+            attached_after = (i == len(parts) - 1) and (suffix.count("\n") <= 1)
+
+            res = ImplicitComment(
+                start_line=max(
+                    0,
+                    self._implicit_comment_start_line
+                    + current_line_offset
+                    + prefix.count("\n"),
+                ),
+                raw=text,
+                comment=comment_text,
+            )
+            res.set_parser_metadata("attached_before", attached_before)
+            res.set_parser_metadata("attached_after", attached_after)
+            results.append(res)
+
+            if i + 1 < len(parts):
+                current_line_offset += text.count("\n") + parts[i + 1].count("\n")
+
+        if len(results) == 0:
+            return None
+        if len(results) == 1:
+            return results[0]
+        return results
 
     def _next_mark(self, accept_eof: bool) -> Optional[re.Match]:
         # Check if there is a mark that was previously not consumed
