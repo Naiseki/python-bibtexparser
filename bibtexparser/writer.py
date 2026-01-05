@@ -101,7 +101,18 @@ def write(library: Library, bibtex_format: Optional["BibtexFormat"] = None) -> s
         string_pieces.extend(string_block_pieces)
         # Separate Blocks
         if i < len(library.blocks) - 1:
-            string_pieces.append(bibtex_format.block_separator)
+            next_block = library.blocks[i + 1]
+            sep = bibtex_format.block_separator
+
+            # If the current or next block is an implicit comment, we check if it's attached
+            if isinstance(next_block, ImplicitComment):
+                if next_block.get_parser_metadata("attached_before"):
+                    sep = ""
+            elif isinstance(block, ImplicitComment):
+                if block.get_parser_metadata("attached_after"):
+                    sep = ""
+
+            string_pieces.append(sep)
 
     return "".join(string_pieces)
 

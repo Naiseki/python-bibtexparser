@@ -62,28 +62,41 @@ class Splitter:
         if self._implicit_comment_start is None:
             return  # No implicit comment started
 
-        comment = self.bibstr[self._implicit_comment_start : end_char_index]
+        raw_content = self.bibstr[self._implicit_comment_start : end_char_index]
 
-        # Clear leading and trailing empty lines,
-        #   and count how many lines were removed, to adapt start_line below
-        leading_empty_lines = 0
-        i = 0
-        for i, char in enumerate(comment):
-            if char == "\n":
-                leading_empty_lines += 1
-            elif not char.isspace():
-                break
+        # If it's the very first block, skip the manually added newline
+        if self._implicit_comment_start == 0 and raw_content.startswith("\n"):
+            raw_content = raw_content[1:]
 
-        comment = comment[i:].rstrip()
-
-        if len(comment) > 0:
-            return ImplicitComment(
-                start_line=self._implicit_comment_start_line + leading_empty_lines,
-                raw=comment,
-                comment=comment,
-            )
-        else:
+        # Clean content for the 'comment' field
+        comment_text = raw_content.strip()
+        if not comment_text:
             return None
+
+        # Determine attachment
+        # Find where the comment text starts in raw_content
+        first_char_idx = raw_content.find(comment_text[0])
+        last_char_idx = raw_content.rfind(comment_text[-1])
+
+        prefix = raw_content[:first_char_idx]
+        suffix = raw_content[last_char_idx + 1 :]
+
+        # Attached to previous if there's at most one newline before the text
+        # (Note: raw_content starts AFTER the previous block's closing bracket)
+        attached_before = prefix.count("\n") <= 1
+
+        # Attached to next if there's at most one newline after the text
+        # (Note: raw_content ends BEFORE the next block's @)
+        attached_after = suffix.count("\n") <= 1
+
+        res = ImplicitComment(
+            start_line=max(0, self._implicit_comment_start_line + prefix.count("\n")),
+            raw=raw_content,
+            comment=comment_text,
+        )
+        res.set_parser_metadata("attached_before", attached_before)
+        res.set_parser_metadata("attached_after", attached_after)
+        return res
 
     def _next_mark(self, accept_eof: bool) -> Optional[re.Match]:
         # Check if there is a mark that was previously not consumed
