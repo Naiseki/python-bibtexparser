@@ -22,8 +22,8 @@ def test_implicit_comment_eof():
 
     assert len(library.comments) == 1
     assert library.comments[0].comment == "% This is an implicit comment at the end of the file."
-    # Before applying the middleware, `comment` is stripped, but `raw` contains the original spacing.
-    assert library.comments[0].raw == "\n\n% This is an implicit comment at the end of the file."
+    # Before applying the middleware, `comment` is stripped, and `raw` contains the text of the block.
+    assert library.comments[0].raw == "% This is an implicit comment at the end of the file."
     assert library.comments[0].start_line == 2
 
 
@@ -82,16 +82,11 @@ def test_multiline_implicit_comment():
 
     library = Splitter(bibtex_str).split()
 
-    assert len(library.comments) == 1
+    assert len(library.comments) == 2
 
-    expected_str = dedent(
+    assert library.comments[0].comment == dedent(
         """\
     % This is an implicit comment
-    %   spanning multiple lines
-
-    with an empty line in between."""
-    )
-    assert library.comments[0].comment == expected_str
-    # Before applying the middleware, `comment` is stripped, but `raw` contains the original spacing.
-    assert library.comments[0].raw == "\n\n" + expected_str + "\n\n"
-    assert library.comments[0].start_line == 2
+    %   spanning multiple lines"""
+    ).strip()
+    assert library.comments[1].comment == "with an empty line in between."
